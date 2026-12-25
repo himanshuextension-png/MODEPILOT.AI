@@ -247,3 +247,5 @@ mlruns/
 # Testing and cache
 .pytest_cache/
 .coverageS
+# Local test datasets
+data/*.csv
