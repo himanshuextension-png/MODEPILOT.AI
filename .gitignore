@@ -221,3 +221,29 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+# ModelPilot AI - Custom Ignore Rules
+
+# Python virtual environments
+.venv/
+venv/
+
+# Environment variables and secrets
+.env
+
+# Uploaded datasets
+data/uploads/*
+!data/uploads/.gitkeep
+
+# Trained machine learning models
+artifacts/models/*
+!artifacts/models/.gitkeep
+
+# MLflow experiment tracking
+mlruns/
+
+# VS Code settings
+.vscode/
+
+# Testing and cache
+.pytest_cache/
+.coverageS
