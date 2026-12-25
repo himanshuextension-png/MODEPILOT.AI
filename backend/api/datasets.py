@@ -1,6 +1,8 @@
 
 from uuid import uuid4, UUID
+from pathlib import Path
 
+import pandas as pd
 from fastapi import APIRouter, File, HTTPException, UploadFile
 from pandas.errors import EmptyDataError, ParserError
 
@@ -11,10 +13,16 @@ from backend.services.dataset_service import (
     get_dataset_details
 )
 
+from backend.ml.preprocessing import clean_dataset
+
 
 router = APIRouter(prefix="/datasets", tags=["Datasets"])
 
 MAX_FILE_SIZE = 10 * 1024 * 1024
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
+PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
 
 
 @router.post("/upload")
@@ -111,4 +119,48 @@ def get_dataset(dataset_id: str):
     return {
         "dataset_id": valid_id,
         "details": details
+    }
+
+
+@router.post("/{dataset_id}/preprocess")
+def preprocess_dataset(dataset_id: str):
+
+    try:
+        valid_id = str(UUID(dataset_id))
+    except ValueError:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid dataset ID."
+        )
+
+    file_path = UPLOAD_DIR / f"{valid_id}.csv"
+
+    if not file_path.is_file():
+        raise HTTPException(
+            status_code=404,
+            detail="Dataset not found."
+        )
+
+    try:
+        dataframe = pd.read_csv(file_path)
+
+        cleaned_dataframe, report = clean_dataset(dataframe)
+
+        cleaned_filename = f"{valid_id}_cleaned.csv"
+        cleaned_path = PROCESSED_DIR / cleaned_filename
+
+        cleaned_dataframe.to_csv(cleaned_path, index=False)
+
+    except (UnicodeDecodeError, EmptyDataError, ParserError, ValueError) as error:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Preprocessing failed: {str(error)}"
+        )
+
+    return {
+        "message": "Dataset preprocessing completed successfully.",
+        "dataset_id": valid_id,
+        "cleaned_file": cleaned_filename,
+        "preprocessing_report": report,
+        "preview": cleaned_dataframe.head(10).to_dict(orient="records")
     }

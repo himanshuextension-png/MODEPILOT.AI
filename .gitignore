@@ -249,3 +249,6 @@ mlruns/
 .coverageS
 # Local test datasets
 data/*.csv
+# Processed datasets
+data/processed/*
+!data/processed/.gitkeep
